@@ -1,0 +1,23 @@
+{
+  "name": "playwrightts",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+  "test": "playwright test",
+  "test:Assesment": "playwright test tests/Assessment.spec.ts",
+  "test:Login": "playwright test tests/Login.spec.ts",
+  "test:e2e": "playwright test tests/e2e.spec.ts",
+  "test:headed": "playwright test tests/Assessment.spec.ts --headed",
+  "test:singleTestRunner": "playwright test tests/Assessment.spec.ts -g TC02",
+  "test:report": "playwright show-report"
+},
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.12"
+  }
+}
