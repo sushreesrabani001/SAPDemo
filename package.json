@@ -6,10 +6,9 @@
   "scripts": {
   "test": "playwright test",
   "test:Assesment": "playwright test tests/Assessment.spec.ts",
-  "test:Login": "playwright test tests/Login.spec.ts",
   "test:e2e": "playwright test tests/e2e.spec.ts",
   "test:headed": "playwright test tests/Assessment.spec.ts --headed",
-  "test:singleTestRunner": "playwright test tests/Assessment.spec.ts -g TC02",
+  "test:singleTestRunner": "playwright test tests/Assessment.spec.ts -g TC01",
   "test:report": "playwright show-report"
 },
   "keywords": [],

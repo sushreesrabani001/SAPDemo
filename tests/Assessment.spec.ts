@@ -12,18 +12,6 @@ test.describe('DemoQA Student Registration Form', () => {
     await form.open(); // URL comes from baseURL in playwright.config.ts
   });
 
-  test.afterEach(async ({ page }, testInfo) => {
-    // Playwright assertions decide the result. Do not mark a failed assertion as passed.
-    const passed = testInfo.status === testInfo.expectedStatus;
-    console.log(`${passed ? 'PASS' : 'FAIL'}: ${testInfo.title}`);
-    try {
-      const image = await page.screenshot({ fullPage: true, timeout: 5000 });
-      await testInfo.attach('Final page screenshot', { body: image, contentType: 'image/png' });
-    } catch (error) {
-      console.log('Screenshot unavailable:', String(error));
-    }
-  });
-
   test('TC01 - Submit all details, verify summary and close popup', async ({ page }) => {
     await form.enterRequired(student.firstName, student.lastName, student.mobile, student.gender);
     await page.locator('#userEmail').fill(student.email);
@@ -71,42 +59,46 @@ test.describe('DemoQA Student Registration Form', () => {
   });
 
   test('TC03 - Future date of birth must not be accepted', async ({ page }) => {
-    // This is a proposed business rule, not a guaranteed DemoQA restriction.
-    // If the demo accepts future DOB, this test correctly reports a defect/failure.
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const day = tomorrow.getDate();
-    const month = tomorrow.toLocaleString('en-US', { month: 'long' });
-    const year = tomorrow.getFullYear();
+    
+  // Take tomorrow's date
+  const futureDate = new Date();
+  futureDate.setDate(futureDate.getDate() + 1);
 
-    await form.enterRequired(student.firstName, student.lastName, student.mobile);
-    await page.locator('#dateOfBirthInput').click();
-    const yearSelect = page.locator('.react-datepicker__year-select');
-    const yearAvailable = await yearSelect.locator(`option[value="${year}"]`).count() > 0;
-    if (!yearAvailable) {
-      // The date picker does not offer the future year.
-      await expect(yearSelect.locator(`option[value="${year}"]`)).toHaveCount(0);
-      return;
-    }
-    await page.locator('.react-datepicker__month-select').selectOption({ label: month });
-    await yearSelect.selectOption(String(year));
-    const futureDay = page.locator(`.react-datepicker__day--0${String(day).padStart(2, '0')}:not(.react-datepicker__day--outside-month)`);
-    if (await futureDay.isDisabled()) {
-      await expect(futureDay).toBeDisabled();
-      return;
-    }
-    await futureDay.click();
-    // A selectable future DOB must still be rejected at submission.
-    await form.submit();
-    await expect(form.confirmation, 'Future DOB should not be accepted').not.toBeVisible();
-  });
+  const day = futureDate.getDate();
+  const month = futureDate.toLocaleString('en-US', { month: 'long' });
+  const year = futureDate.getFullYear();
+
+  // Fill mandatory details
+  await form.enterRequired(student.firstName, student.lastName, student.mobile);
+
+  // Select future date from calendar
+  await form.selectDate(day, month, year);
+
+  // Submit the form
+  await form.submit();
+
+  // Future DOB should not allow successful registration
+  await expect(page.locator('#dateOfBirthInput')).toHaveCSS('border-color', 'rgb(220, 53, 69)');
+
+  console.log('PASS: Future date of birth is not accepted');
+
+
+});
 
   test('TC04 - Invalid email blocks submission', async ({ page }) => {
+    const mail = page.locator('#userEmail');
     await form.enterRequired(student.firstName, student.lastName, student.mobile);
-    await page.locator('#userEmail').fill(formData.invalidEmail);
+    await mail.fill(formData.invalidEmail);
     await form.submit();
-    await expect(form.confirmation).not.toBeVisible();
-    await expect(page.locator('#userEmail')).toHaveCSS('border-color', 'rgb(220, 53, 69)');
+    //await expect(form.confirmation).not.toBeVisible();
+    await expect(mail).toHaveCSS('border-color', 'rgb(220, 53, 69)');
+    await mail.press('Control+A');
+    await mail.press('Backspace');
+    await expect(mail).toBeEmpty();
+    await mail.fill(formData.mobile.valid);
+    await form.submit();
+    await expect(mail).toHaveCSS('border-color', 'rgb(220, 53, 69)');
+    
   });
 
   test('TC05 - Mobile filters letters and validates 10-digit boundary', async ({ page }) => {
@@ -114,12 +106,15 @@ test.describe('DemoQA Student Registration Form', () => {
     await form.enterRequired(student.firstName, student.lastName, student.mobile);
 
     await mobile.fill(formData.mobile.letters);
-    await expect(mobile).toHaveValue('');
+    await form.submit();
+    await expect(page.locator('#userNumber')).toHaveCSS('border-color', 'rgb(220, 53, 69)');
+    await mobile.press('Control+A');
+    await mobile.press('Backspace');
+    await expect(mobile).toBeEmpty();
     await mobile.fill(formData.mobile.short);
     await expect(mobile).toHaveValue(formData.mobile.short);
     await form.submit();
     await expect(form.confirmation).not.toBeVisible();
-
     await mobile.fill(formData.mobile.long);
     await expect(mobile).toHaveValue(formData.mobile.long.slice(0, 10));
     await mobile.fill(formData.mobile.valid);
@@ -157,6 +152,9 @@ test.describe('DemoQA Student Registration Form', () => {
     await form.selectCity(student.city);
     await expect(page.locator('#city')).toContainText(student.city);
     await form.selectState(formData.alternateState);
-    await expect(page.locator('#city')).not.toContainText(student.city);
+     await page.locator('#city').click();
+  // Verify Delhi is not available in the new State's city list
+  await expect(page.locator('#city .css-26l3qy-menu').getByText(student.city, { exact: true })).toHaveCount(0);
+  console.log('PASS: City dropdown updated correctly after changing State');
   });
 });

@@ -7,6 +7,7 @@ Automated functional testing of the DemoQA Student Registration Form using Playw
 - `tests/Assessment.spec.ts` - Automated test cases
 - `testdata/formData.ts` - Test data
 - `playwright.config.ts` - Test configuration
+- `page/assesmentPage.ts` - Page Object Model
 ## Test Coverage
 - Positive and negative form submission
 - Mandatory field and email validation
