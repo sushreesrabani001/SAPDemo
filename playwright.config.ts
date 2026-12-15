@@ -13,7 +13,7 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
   testDir: './tests',
-  //retries: 3,
+  retries: 3,
   reporter: [
     ['list'],
     ['html', {

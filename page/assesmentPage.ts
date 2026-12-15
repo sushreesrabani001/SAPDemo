@@ -58,5 +58,5 @@ export class PracticeFormPage {
     await expect(row.locator('td').nth(1)).toHaveText(expected);
   }
 
-  get confirmation() { return this.page.locator('.modal-content'); }
+  get confirmation() { return this.page.getByText('Thanks for submitting the form'); }
 }
