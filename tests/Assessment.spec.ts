@@ -40,7 +40,7 @@ test.describe('DemoQA Student Registration Form', () => {
     await form.checkResult('Address', student.address);
     await form.checkResult('State and City', `${student.state} ${student.city}`);
 
-    // Save evidence while the confirmation is visible, before closing it.
+    // Saving evidence while the confirmation is visible with message
     await test.info().attach('Registration confirmation', {
       body: await page.screenshot({ fullPage: true }), contentType: 'image/png'
     });
@@ -49,12 +49,12 @@ test.describe('DemoQA Student Registration Form', () => {
   });
 
   test('TC02 - Empty submission highlights required fields', async ({ page }) => {
-    await form.submit();
+    await form.submit();  
     await expect(form.confirmation).not.toBeVisible();
     for (const id of ['#firstName', '#lastName', '#userNumber']) {
       await expect(page.locator(id)).toHaveCSS('border-color', 'rgb(220, 53, 69)');
     }
-    // Gender is a radio group; validate its invalid state separately.
+    // Since Gender is a radio group hence validating separately.
     await expect(page.locator('input[name="gender"]:checked')).toHaveCount(0);
   });
 
@@ -90,14 +90,14 @@ test.describe('DemoQA Student Registration Form', () => {
     await form.enterRequired(student.firstName, student.lastName, student.mobile);
     await mail.fill(formData.invalidEmail);
     await form.submit();
-    //await expect(form.confirmation).not.toBeVisible();
     await expect(mail).toHaveCSS('border-color', 'rgb(220, 53, 69)');
-    await mail.press('Control+A');
+  await mail.press('Control+A');
     await mail.press('Backspace');
     await expect(mail).toBeEmpty();
     await mail.fill(formData.mobile.valid);
     await form.submit();
     await expect(mail).toHaveCSS('border-color', 'rgb(220, 53, 69)');
+    
     
   });
 
@@ -153,8 +153,38 @@ test.describe('DemoQA Student Registration Form', () => {
     await expect(page.locator('#city')).toContainText(student.city);
     await form.selectState(formData.alternateState);
      await page.locator('#city').click();
-  // Verify Delhi is not available in the new State's city list
+  // Verifying Delhi is not available in the new State's city list
   await expect(page.locator('#city .css-26l3qy-menu').getByText(student.city, { exact: true })).toHaveCount(0);
   console.log('PASS: City dropdown updated correctly after changing State');
   });
+
+
+  test('TC09 - Verify invalid dates in DOB calendar', async ({ page }) => {
+
+  await test.step('Open DOB calendar', async () => {
+    await page.locator('#dateOfBirthInput').click();
+  });
+  ///Selecting February month and non-leap year 2025 to verify invalid dates
+  await test.step('Select February month', async () => {
+    await page.locator('.react-datepicker__month-select').selectOption({ label: 'February' });
+  });
+
+  await test.step('Select non-leap year 2025', async () => {
+      await page.locator('.react-datepicker__year-select').selectOption('2025');
+  });
+// iterating through invalid dates 29, 30, and 31 for February and asserting they are not present in the calendar
+  await test.step('Verify February 29, 30 and 31 are not available', async () => {
+    for (const day of [29, 30, 31]) {
+    await expect(page.locator(`.react-datepicker__day--0${day}:not(.react-datepicker__day--outside-month)`)).toHaveCount(0);}});
+
+    /// selecting April month to verify invalid date 31
+  await test.step('Select April month', async () => {
+    await page.locator('.react-datepicker__month-select')
+      .selectOption({ label: 'April' });
+  });
+
+  await test.step('Verify April 31 is not available', async () => {
+    await expect(page.locator('.react-datepicker__day--031:not(.react-datepicker__day--outside-month)')).toHaveCount(0);});
+  console.log('PASS: Invalid date validation completed successfully');
+});
 });
